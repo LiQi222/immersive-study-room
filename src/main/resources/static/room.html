@@ -91,6 +91,16 @@ body { background: #000; overflow: hidden; }
 .memo-done strong { text-decoration:line-through; color:rgba(255,255,255,0.35); }
 .memo-done .memo-item-preview { color:rgba(255,255,255,0.25); }
 
+/* AI 建议输入框 */
+.ai-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.4); z-index:200; }
+.ai-box { display:none; position:fixed; top:50%;left:50%; transform:translate(-50%,-50%); width:420px; max-width:90vw; background:rgba(30,30,30,0.96); backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:24px; z-index:201; }
+.ai-box h4 { font-size:15px; font-weight:400; letter-spacing:1px; margin-bottom:12px; }
+.ai-box textarea { width:100%; height:100px; padding:10px 14px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:10px; color:#fff; font-size:13px; outline:none; font-family:var(--font-cn); resize:vertical; margin-bottom:12px; }
+.ai-box textarea::placeholder { color:rgba(255,255,255,0.35); }
+.ai-hint { font-size:11px; color:rgba(255,255,255,0.3); margin-bottom:12px; }
+.ai-actions { display:flex; gap:8px; justify-content:flex-end; }
+.ai-actions button { padding:7px 18px; border-radius:10px; font-size:13px; cursor:pointer; font-family:var(--font-cn); border:1px solid rgba(255,255,255,0.1); }
+
 /* 讨论区 */
 .discussion-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.2); z-index:100; }
 .discussion-panel { display:none; flex-direction:column; opacity:0; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:480px; height:520px; z-index:101; background:rgba(255,255,255,0.025); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.05); border-radius:20px; padding:24px; }
@@ -226,6 +236,18 @@ body { background: #000; overflow: hidden; }
       <input class="glass-input" id="memoSearch" placeholder="搜索备忘录..." style="text-align:center;">
     </div>
     <div class="memo-list-section"><div id="memoList"></div></div>
+  </div>
+</div>
+
+<!-- AI 建议输入框 -->
+<div class="ai-overlay" id="aiOverlay"></div>
+<div class="ai-box" id="aiBox">
+  <h4>AI 学习建议</h4>
+  <textarea id="aiPromptInput" placeholder="输入你希望AI生成的内容方向，例如：帮我制定考研数学复习计划..."></textarea>
+  <div class="ai-hint">留空将生成默认的今日学习任务清单</div>
+  <div class="ai-actions">
+    <button id="aiCancelBtn" style="background:rgba(255,255,255,0.05);color:#fff;">取消</button>
+    <button id="aiConfirmBtn" style="background:rgba(100,180,255,0.2);color:#64b5f6;border-color:rgba(100,180,255,0.3);">生成</button>
   </div>
 </div>
 

@@ -21,6 +21,11 @@ function initMemo() {
   var clearBtn = document.getElementById('memoClear');
   var searchInput = document.getElementById('memoSearch');
   var aiBtn = document.getElementById('memoAiBtn');
+  var aiOverlay = document.getElementById('aiOverlay');
+  var aiBox = document.getElementById('aiBox');
+  var aiPromptInput = document.getElementById('aiPromptInput');
+  var aiConfirmBtn = document.getElementById('aiConfirmBtn');
+  var aiCancelBtn = document.getElementById('aiCancelBtn');
 
   var activeMemoTab = 'add';
 
@@ -95,15 +100,40 @@ function initMemo() {
   }
 
   if (aiBtn) {
-    aiBtn.addEventListener('click', async function() {
+    aiBtn.addEventListener('click', function() {
       if (!currentUser) { showToast('请先登录'); return; }
+      aiPromptInput.value = '';
+      aiOverlay.style.display = 'block';
+      aiBox.style.display = 'block';
+      setTimeout(function() { aiPromptInput.focus(); }, 100);
+    });
+  }
+
+  if (aiCancelBtn) {
+    aiCancelBtn.addEventListener('click', function() {
+      aiOverlay.style.display = 'none';
+      aiBox.style.display = 'none';
+    });
+  }
+
+  if (aiOverlay) {
+    aiOverlay.addEventListener('click', function() {
+      aiOverlay.style.display = 'none';
+      aiBox.style.display = 'none';
+    });
+  }
+
+  if (aiConfirmBtn) {
+    aiConfirmBtn.addEventListener('click', async function() {
+      var userInput = aiPromptInput.value.trim();
+      var prompt = userInput || '你是一个学习规划助手。请为一名在沉浸式自习室学习的用户生成一份今日个性化学习任务清单。要求：1）包含3-5个具体任务 2）每个任务有明确的时间规划 3）任务类型多样化（阅读、练习、复习、总结等）4）语气积极鼓励。直接输出任务内容，不要开场白。';
+      aiOverlay.style.display = 'none';
+      aiBox.style.display = 'none';
       var origText = aiBtn.textContent;
       aiBtn.textContent = '生成中...';
       aiBtn.disabled = true;
       try {
-        var res = await api('POST', '/ai/suggest', {
-          prompt: '你是一个学习规划助手。请为一名在沉浸式自习室学习的用户生成一份今日个性化学习任务清单。要求：1）包含3-5个具体任务 2）每个任务有明确的时间规划 3）任务类型多样化（阅读、练习、复习、总结等）4）语气积极鼓励。直接输出任务内容，不要开场白。'
-        });
+        var res = await api('POST', '/ai/suggest', { prompt: prompt });
         if (res.code === 200) {
           contentInput.value = res.data || '';
           gsap.fromTo(contentInput, { opacity: 0.3 }, { opacity: 1, duration: 0.6 });

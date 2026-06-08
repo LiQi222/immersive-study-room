@@ -99,36 +99,42 @@ function initMemo() {
     });
   }
 
+  function openAiBox() {
+    aiOverlay.style.display = 'block';
+    aiBox.style.display = 'block';
+    gsap.fromTo(aiOverlay, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+    gsap.fromTo(aiBox, { opacity: 0, scale: 0.92, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'back.out(1.3)' });
+  }
+
+  function closeAiBox() {
+    gsap.to(aiOverlay, { opacity: 0, duration: 0.25 });
+    gsap.to(aiBox, { opacity: 0, scale: 0.92, y: 20, duration: 0.25,
+      onComplete: function() { aiOverlay.style.display = 'none'; aiBox.style.display = 'none'; }
+    });
+  }
+
   if (aiBtn) {
     aiBtn.addEventListener('click', function() {
       if (!currentUser) { showToast('请先登录'); return; }
       aiPromptInput.value = '';
-      aiOverlay.style.display = 'block';
-      aiBox.style.display = 'block';
-      setTimeout(function() { aiPromptInput.focus(); }, 100);
+      openAiBox();
+      setTimeout(function() { aiPromptInput.focus(); }, 200);
     });
   }
 
   if (aiCancelBtn) {
-    aiCancelBtn.addEventListener('click', function() {
-      aiOverlay.style.display = 'none';
-      aiBox.style.display = 'none';
-    });
+    aiCancelBtn.addEventListener('click', closeAiBox);
   }
 
   if (aiOverlay) {
-    aiOverlay.addEventListener('click', function() {
-      aiOverlay.style.display = 'none';
-      aiBox.style.display = 'none';
-    });
+    aiOverlay.addEventListener('click', closeAiBox);
   }
 
   if (aiConfirmBtn) {
     aiConfirmBtn.addEventListener('click', async function() {
       var userInput = aiPromptInput.value.trim();
       var prompt = userInput || '你是一个学习规划助手。请为一名在沉浸式自习室学习的用户生成一份今日个性化学习任务清单。要求：1）包含3-5个具体任务 2）每个任务有明确的时间规划 3）任务类型多样化（阅读、练习、复习、总结等）4）语气积极鼓励。直接输出任务内容，不要开场白。';
-      aiOverlay.style.display = 'none';
-      aiBox.style.display = 'none';
+      closeAiBox();
       var origText = aiBtn.textContent;
       aiBtn.textContent = '生成中...';
       aiBtn.disabled = true;

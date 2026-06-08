@@ -98,7 +98,7 @@ function initMemo() {
     aiBtn.addEventListener('click', async function() {
       if (!currentUser) { showToast('请先登录'); return; }
       var origText = aiBtn.textContent;
-      aiBtn.textContent = '⏳ 生成中...';
+      aiBtn.textContent = '生成中...';
       aiBtn.disabled = true;
       try {
         var res = await api('POST', '/ai/suggest', {

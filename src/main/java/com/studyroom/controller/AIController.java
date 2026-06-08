@@ -1,5 +1,6 @@
 package com.studyroom.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.studyroom.dto.ApiResponse;
 import org.springframework.web.bind.annotation.*;
 
@@ -7,6 +8,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -15,6 +17,7 @@ public class AIController {
 
     private static final String API_KEY = "sk-c16384f83ace4558aabbb7fc4bdb839e";
     private static final String API_URL = "https://api.deepseek.com/v1/chat/completions";
+    private static final ObjectMapper mapper = new ObjectMapper();
 
     @PostMapping("/suggest")
     public ApiResponse<String> suggest(@RequestBody Map<String, String> body) {
@@ -30,6 +33,7 @@ public class AIController {
         }
     }
 
+    @SuppressWarnings("unchecked")
     private String callDeepSeek(String prompt) throws Exception {
         URI uri = new URI(API_URL);
         HttpURLConnection conn = (HttpURLConnection) uri.toURL().openConnection();
@@ -40,11 +44,15 @@ public class AIController {
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(60000);
 
-        String jsonBody = "{\"model\":\"deepseek-v4-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"" +
-                jsonEscape(prompt) + "\"}],\"max_tokens\":1024,\"temperature\":0.7}";
+        String reqBody = mapper.writeValueAsString(Map.of(
+            "model", "deepseek-v4-flash",
+            "messages", List.of(Map.of("role", "user", "content", prompt)),
+            "max_tokens", 1024,
+            "temperature", 0.7
+        ));
 
         try (OutputStream os = conn.getOutputStream()) {
-            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+            os.write(reqBody.getBytes(StandardCharsets.UTF_8));
         }
 
         int code = conn.getResponseCode();
@@ -55,23 +63,11 @@ public class AIController {
         }
 
         byte[] respBytes = conn.getInputStream().readAllBytes();
-        String resp = new String(respBytes, StandardCharsets.UTF_8);
-
-        int start = resp.indexOf("\"content\":\"");
-        if (start < 0) throw new RuntimeException("AI 返回格式异常");
-        start += 11;
-        int end = resp.indexOf("\"", start);
-        return resp.substring(start, end)
-                .replace("\\n", "\n")
-                .replace("\\t", "\t")
-                .replace("\\\"", "\"");
-    }
-
-    private String jsonEscape(String s) {
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
+        Map<String, Object> respMap = mapper.readValue(respBytes, Map.class);
+        List<Map<String, Object>> choices = (List<Map<String, Object>>) respMap.get("choices");
+        if (choices == null || choices.isEmpty()) throw new RuntimeException("API 返回 choices 为空");
+        Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+        if (message == null) throw new RuntimeException("API 返回 message 为空");
+        return (String) message.get("content");
     }
 }

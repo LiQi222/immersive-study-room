@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沉浸式自习室</title>
+<link rel="stylesheet" href="/css/common.css">
+<style>
+body { background: #000; overflow: hidden; }
+#sceneBg { position:fixed; top:0;left:0;width:100%;height:100%; background-size:cover; background-position:center; z-index:0; }
+#sceneBg::after { content:''; position:absolute; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.12); pointer-events:none; }
+.clearable { transition:all 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+.top-bar { position:fixed; top:20px; left:20px; right:20px; z-index:20; display:flex; justify-content:space-between; align-items:flex-start; }
+.nav-btn { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); color:#fff; cursor:pointer; font-size:13px; font-family:var(--font-cn); transition:all 0.3s; letter-spacing:1px; }
+.nav-btn:hover { background:rgba(255,255,255,0.06); }
+
+.timer-widget { position:fixed; bottom:130px; left:28px; z-index:15; padding:20px 22px; text-align:center; width:210px; background:rgba(255,255,255,0.04); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.06); border-radius:18px; transition:all 0.35s ease; }
+.timer-widget:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.15); box-shadow:0 4px 24px rgba(255,255,255,0.04); }
+.timer-ring-wrap { position:relative; width:100px; height:100px; margin:0 auto 12px; }
+.timer-ring { position:absolute; top:0;left:0; width:100%; height:100%; }
+.timer-ring-bg { fill:none; stroke:rgba(255,255,255,0.04); stroke-width:7; }
+.timer-ring-fg { fill:none; stroke:rgba(255,255,255,0.55); stroke-width:7; stroke-linecap:round; transform:rotate(-90deg); transform-origin:center; transition:stroke-dashoffset 0.3s ease; }
+.timer-display { position:absolute; top:50%;left:50%; transform:translate(-50%,-50%); font-size:18px; font-weight:300; letter-spacing:2px; }
+.timer-presets { display:flex; gap:5px; margin-bottom:8px; flex-wrap:wrap; justify-content:center; }
+.timer-preset { padding:4px 10px; border-radius:14px; font-size:11px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); color:#fff; cursor:pointer; transition:all 0.3s; font-family:var(--font-cn); }
+.timer-preset.active { background:rgba(255,255,255,0.12); border-color:rgba(255,255,255,0.22); }
+.timer-preset:hover { background:rgba(255,255,255,0.08); }
+.timer-custom-row { display:flex; align-items:center; gap:3px; justify-content:center; margin-bottom:6px; font-size:10px; color:var(--text-muted); }
+.timer-custom-row input { width:36px; padding:3px; border-radius:7px; font-size:11px; text-align:center; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); color:#fff; outline:none; font-family:var(--font-cn); }
+.timer-custom-set { padding:2px 7px; border-radius:7px; font-size:10px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); color:#fff; cursor:pointer; font-family:var(--font-cn); }
+.timer-custom-set:hover { background:rgba(255,255,255,0.1); }
+.timer-actions { display:flex; gap:5px; justify-content:center; margin-top:4px; }
+.timer-btn { width:30px;height:30px; border-radius:50%; font-size:13px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.3s; }
+.timer-btn:hover { background:rgba(255,255,255,0.14); }
+
+.bottom-bar { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:15; }
+
+.music-player { display:flex; align-items:center; gap:8px; padding:8px 16px; background:rgba(255,255,255,0.04); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.06); border-radius:22px; transition:all 0.35s ease; }
+.music-player:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.15); box-shadow:0 4px 24px rgba(255,255,255,0.04); }
+.music-btn { width:30px;height:30px; border-radius:50%; font-size:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.3s; }
+.music-btn:hover { background:rgba(255,255,255,0.14); }
+.music-center { display:flex; flex-direction:column; align-items:center; gap:4px; width:240px; flex-shrink:0; }
+.music-info-row { display:flex; align-items:center; gap:6px; }
+.music-track { font-size:12px; font-weight:400; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.music-artist { font-size:10px; color:var(--text-muted); }
+.music-progress-wrap { width:100%; height:3px; background:rgba(255,255,255,0.03); border-radius:2px; cursor:pointer; overflow:hidden; }
+.music-progress-bar { height:100%; width:0%; background:rgba(255,255,255,0.4); border-radius:2px; transition:width 0.2s linear; pointer-events:none; }
+.music-progress-wrap:hover .music-progress-bar { background:rgba(255,255,255,0.6); }
+.music-time-text { font-size:10px; color:var(--text-muted); }
+.music-volume { width:60px; accent-color:rgba(255,255,255,0.6); height:4px; }
+
+/* 备忘录按钮 - 场景右下角，与音乐卡片等高(42px)，清屏不隐藏，显示文字 */
+.memo-btn-corner { position:fixed; bottom:24px; right:28px; z-index:15; height:42px; padding:0 20px; border-radius:21px; font-size:13px; letter-spacing:2px; background:rgba(255,255,255,0.04); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.06); color:#fff; cursor:pointer; display:flex; align-items:center; transition:all 0.3s; font-family:var(--font-cn); }
+.memo-btn-corner:hover { background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.15); }
+
+.memo-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.2); z-index:100; }
+.memo-panel { display:none; opacity:0; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:600px; height:560px; max-width:92vw; max-height:88vh; padding:28px; z-index:101; overflow-y:auto; background:rgba(255,255,255,0.025); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.05); border-radius:20px; }
+.memo-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.memo-header h3 { font-size:18px; font-weight:400; letter-spacing:2px; }
+
+/* 备忘录 Tab */
+.memo-tab-wrap { position:relative; margin-bottom:18px; }
+.memo-tab-bg { display:flex; background:rgba(255,255,255,0.03); border-radius:10px; padding:3px; position:relative; }
+.memo-tab-slider {
+  position:absolute; top:3px; height:calc(100% - 6px); width:50%;
+  background:rgba(255,255,255,0.07); border-radius:8px;
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1); pointer-events:none;
+}
+.memo-tab-slider.right { transform:translateX(100%); }
+.memo-tab-btn { flex:1; padding:7px 0; text-align:center; cursor:pointer; font-size:13px; color:var(--text-muted); transition:color 0.3s; background:transparent; border:none; font-family:var(--font-cn); position:relative; z-index:1; }
+.memo-tab-btn.active { color:var(--fg); }
+
+.memo-body { display:flex; gap:20px; align-items:flex-start; }
+.memo-form { flex:1; min-width:0; }
+.memo-list-section { max-height:320px; overflow-y:auto; }
+.memo-list-section h4 { font-size:13px; color:var(--text-muted); margin-bottom:8px; font-weight:400; }
+.memo-item { padding:12px; margin-bottom:8px; cursor:pointer; transition:all 0.2s; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); }
+.memo-item:hover { background:rgba(255,255,255,0.1); }
+.memo-item-title { display:flex; justify-content:space-between; align-items:center; }
+.memo-item-title strong { font-size:14px; font-weight:400; }
+.memo-item-preview { font-size:11px; color:var(--text-muted); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.memo-form-row { margin-bottom:10px; }
+.memo-form-row label { display:block; font-size:12px; color:var(--text-muted); margin-bottom:4px; font-weight:400; }
+.memo-form-row textarea.glass-input { min-height:250px; resize:vertical; background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.08); }
+.memo-form-actions { display:flex; gap:8px; }
+
+/* 讨论区 */
+.discussion-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%; background:rgba(0,0,0,0.2); z-index:100; }
+.discussion-panel { display:none; flex-direction:column; opacity:0; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:480px; height:520px; z-index:101; background:rgba(255,255,255,0.025); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,0.05); border-radius:20px; padding:24px; }
+.discussion-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-shrink:0; }
+.discussion-header h3 { font-size:18px; font-weight:400; letter-spacing:2px; }
+.discussion-list { flex:1 1 0%; overflow-y:auto; margin-bottom:12px; min-height:0; }
+.discussion-input-row { display:flex; gap:8px; flex-shrink:0; }
+.discussion-input-row input { flex:1; text-align:left; }
+.discussion-input-row button { width:auto; padding:0 20px; }
+.disc-item { padding:10px 12px; margin-bottom:6px; border-radius:10px; }
+.disc-item.chat { background:rgba(255,255,255,0.03); }
+.disc-item.share { background:rgba(99,102,241,0.06); border:1px solid rgba(99,102,241,0.12); }
+.disc-user { font-size:12px; color:rgba(255,255,255,0.5); margin-right:8px; }
+.disc-text { font-size:13px; word-break:break-word; overflow-wrap:break-word; white-space:pre-wrap; }
+.disc-meta { font-size:12px; color:var(--text-muted); margin-bottom:4px; }
+.disc-share-card { padding:8px 12px; background:rgba(255,255,255,0.03); border-radius:8px; margin-top:4px; }
+.disc-share-title { font-size:13px; font-weight:500; }
+.disc-share-content { font-size:11px; color:var(--text-muted); margin-top:4px; word-break:break-word; white-space:pre-wrap; }
+
+@media (max-width:768px) {
+  .timer-widget { bottom:110px; left:6px; padding:14px; width:180px; }
+  .bottom-bar { bottom:14px; }
+  .music-player { padding:6px 10px; gap:5px; }
+  .music-center { width:150px; }
+  .memo-btn-corner { bottom:14px; right:8px; height:38px; padding:0 14px; font-size:12px; }
+  .memo-panel { width:94vw; padding:16px; }
+  .discussion-panel { width:94vw; height:70vh; padding:16px; }
+  .memo-form-actions { flex-wrap:wrap; }
+}
+</style>
+</head>
+<body>
+<div id="sceneBg"></div>
+<audio id="bgMusic" preload="none" loop style="display:none;"></audio>
+<audio id="dingSound" src="/sound/Ding.mp3" preload="auto" style="display:none;"></audio>
+
+<div class="top-bar">
+  <button class="nav-btn clearable" id="backBtn" onclick="goHome()">← 返回</button>
+  <button class="nav-btn" id="clearBtn" onclick="toggleClear()"><span>◻</span> <span id="clearLabel">清屏</span></button>
+</div>
+
+<div class="timer-widget clearable" id="timerContainer">
+  <div class="timer-ring-wrap">
+    <svg class="timer-ring" viewBox="0 0 120 120">
+      <circle class="timer-ring-bg" cx="60" cy="60" r="54"/>
+      <circle class="timer-ring-fg" id="timerProgress" cx="60" cy="60" r="54"/>
+    </svg>
+    <div class="timer-display" id="timerDisplay">30:00</div>
+  </div>
+  <div class="timer-presets">
+    <button class="timer-preset" data-minutes="30">30分</button>
+    <button class="timer-preset" data-minutes="60">1时</button>
+    <button class="timer-preset" data-minutes="90">1.5时</button>
+    <button class="timer-preset" data-minutes="120">2时</button>
+  </div>
+  <div class="timer-custom-row">
+    自定义 <input id="timerCustomH" type="number" min="0" max="8" placeholder="时"> 时
+    <input id="timerCustomM" type="number" min="0" max="59" placeholder="分"> 分
+    <button class="timer-custom-set" id="timerCustomSet">设</button>
+  </div>
+  <div class="timer-actions">
+    <button class="timer-btn" id="timerStart" title="开始">▶</button>
+    <button class="timer-btn" id="timerPause" title="暂停" style="display:none;">| |</button>
+    <button class="timer-btn" id="timerReset" title="重置">↺</button>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <div class="music-player clearable" id="musicPlayer">
+    <button class="music-btn" id="musicPrev">◁</button>
+    <button class="music-btn" id="musicPlay"><span id="musicPlayIcon">▶</span></button>
+    <button class="music-btn" id="musicNext">▷</button>
+    <div class="music-center">
+      <div class="music-info-row">
+        <span class="music-track" id="musicTrack">—</span>
+        <span class="music-artist" id="musicInfo">—</span>
+      </div>
+      <div class="music-progress-wrap" id="musicProgressWrap">
+        <div class="music-progress-bar" id="musicProgress"></div>
+      </div>
+      <div class="music-time-text" id="musicTime">0:00 / 0:00</div>
+    </div>
+    <input class="music-volume" id="musicVolume" type="range" min="0" max="100" value="30">
+  </div>
+</div>
+
+<!-- 备忘录按钮 - 场景右下角，与音乐卡片等高，显示"备忘录"文字 -->
+<button class="memo-btn-corner" id="discussionBtn" style="right:148px;">◇ 讨论区</button>
+<button class="memo-btn-corner" id="memoBtn">□ 备忘录</button>
+
+<div class="memo-overlay" id="memoOverlay"></div>
+
+<!-- 讨论区面板 -->
+<div class="discussion-overlay" id="discussionOverlay"></div>
+<div class="discussion-panel" id="discussionPanel">
+  <div class="discussion-header">
+    <h3>讨论区</h3>
+    <button class="icon-btn" id="discussionClose" style="width:28px;height:28px;font-size:14px;">×</button>
+  </div>
+  <div class="discussion-list" id="discussionList"></div>
+  <div class="discussion-input-row">
+    <input class="glass-input" id="discussionInput" placeholder="输入消息...">
+    <button class="glass-btn" id="discussionSend">发送</button>
+  </div>
+</div>
+<div class="memo-panel" id="memoPanel">
+  <div class="memo-header">
+    <h3>备忘录</h3>
+    <button class="icon-btn" id="memoClose" style="width:28px;height:28px;font-size:14px;">×</button>
+  </div>
+
+  <div class="memo-tab-wrap">
+    <div class="memo-tab-bg">
+      <div class="memo-tab-slider" id="memoTabSlider"></div>
+      <button class="memo-tab-btn active" id="memoTabAdd">添加</button>
+      <button class="memo-tab-btn" id="memoTabMy">我的</button>
+    </div>
+  </div>
+
+  <div id="memoAddView">
+    <div class="memo-form-row"><label id="memoAddTitle">新建备忘录</label></div>
+    <div class="memo-form-row"><input class="glass-input" id="memoTitle" placeholder="标题"></div>
+    <div class="memo-form-row"><textarea class="glass-input" id="memoContent" placeholder="内容..."></textarea></div>
+    <div class="memo-form-actions">
+      <button class="glass-btn" id="memoSave">保存</button>
+      <button class="glass-btn" id="memoClear">新建</button>
+    </div>
+  </div>
+
+  <div id="memoMyView" style="display:none;">
+    <div class="memo-form-row">
+      <input class="glass-input" id="memoSearch" placeholder="搜索备忘录..." style="text-align:center;">
+    </div>
+    <div class="memo-list-section"><div id="memoList"></div></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/timer.js"></script>
+<script src="/js/memo.js"></script>
+<script src="/js/music.js"></script>
+<script src="/js/discussion.js"></script>
+<script>
+if (!isLoggedIn()) window.location.href = '/login.html';
+var isCleared = false, scene = getCurrentScene();
+document.getElementById('sceneBg').style.background = scene.bg;
+document.title = scene.name + ' | 沉浸式自习室';
+
+var timer = initTimer();
+initMemo();
+initMusic();
+initDiscussion();
+
+function toggleClear() {
+  isCleared = !isCleared;
+  document.getElementById('clearLabel').textContent = isCleared ? '显示' : '清屏';
+  if (isCleared) {
+    gsap.to('#backBtn', { opacity:0, x:-30, duration:0.6, ease:'power2.in' });
+    gsap.to('#timerContainer', { opacity:0, x:-40, duration:0.6, ease:'power2.in' });
+    gsap.to('#musicPlayer', { opacity:0, y:20, duration:0.6, ease:'power2.in' });
+  } else {
+    gsap.to('#backBtn', { opacity:1, x:0, duration:0.6, ease:'power2.out' });
+    gsap.to('#timerContainer', { opacity:1, x:0, duration:0.6, ease:'power2.out' });
+    gsap.to('#musicPlayer', { opacity:1, y:0, duration:0.6, ease:'power2.out' });
+  }
+}
+
+function goHome() {
+  gsap.to('body', { opacity:0, duration:0.6, onComplete:function() { window.location.href = '/index.html'; }});
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') toggleClear();
+});
+</script>
+</body>
+</html>

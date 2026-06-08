@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沉浸式自习室</title>
+<link rel="stylesheet" href="/css/common.css">
+<style>
+body { background: #0a1628; font-family: var(--font-cn); color: var(--text-light); min-height: 100vh; overflow: hidden; }
+
+#sceneBgA, #sceneBgB {
+  position: fixed; top:0;left:0;width:100%;height:100%;
+  background-size:cover; background-position:center; z-index:0;
+  transition: opacity 1.8s cubic-bezier(0.4,0,0.2,1);
+}
+#sceneBgB { opacity:0; }
+#sceneBgA::after, #sceneBgB::after {
+  content:''; position:absolute; top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.35); pointer-events:none;
+}
+.bg-active { opacity:1 !important; }
+.bg-hidden { opacity:0 !important; }
+
+.top-bar { position:fixed; top:0; left:0; right:0; z-index:20; display:flex; justify-content:space-between; align-items:center; padding:14px 28px; }
+.logo { font-size:18px; font-weight:300; letter-spacing:3px; }
+.user-badge { display:flex; align-items:center; gap:10px; padding:6px 14px; border-radius:20px; font-size:13px; }
+
+.hero { position:fixed; top:38%; left:50%; transform:translate(-50%,-55%); text-align:center; z-index:5; pointer-events:none; animation: fadeSlideIn 1s 0.1s both; }
+.hero h1 { font-size:40px; font-weight:200; letter-spacing:10px; }
+.hero p { font-size:14px; color:var(--text-muted); margin-top:8px; letter-spacing:2px; }
+
+/* 左下角名言 */
+.quote-area { position:fixed; bottom:36px; left:36px; z-index:15; padding:0; max-width:360px; transition: opacity 1.2s ease; }
+.quote-text { font-size:17px; font-weight:300; line-height:1.5; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+.quote-scene { font-size:11px; color:var(--text-muted); margin-top:5px; letter-spacing:1px; text-shadow: 0 1px 8px rgba(0,0,0,0.6); }
+
+/* 右侧纵向场景容器 - 无边框透明 */
+.scene-list {
+  position:fixed; top:50%; right:32px; z-index:15; transform:translateY(-50%);
+  display:flex; flex-direction:column; gap:2px;
+  padding:12px 8px;
+  max-height:70vh; overflow-y:auto;
+}
+.scene-item {
+  padding:10px 20px; text-align:center; cursor:pointer; border-radius:10px;
+  font-size:14px; letter-spacing:1px; transition:all 0.4s ease;
+  color:rgba(255,255,255,0.5); white-space:nowrap; user-select:none;
+  animation: fadeSlideInLeft 0.4s both;
+}
+.scene-item:nth-child(1){animation-delay:0.2s} .scene-item:nth-child(2){animation-delay:0.25s}
+.scene-item:nth-child(3){animation-delay:0.3s} .scene-item:nth-child(4){animation-delay:0.35s}
+.scene-item:nth-child(5){animation-delay:0.4s} .scene-item:nth-child(6){animation-delay:0.45s}
+.scene-item:nth-child(7){animation-delay:0.5s} .scene-item:nth-child(8){animation-delay:0.55s}
+.scene-item:nth-child(9){animation-delay:0.6s} .scene-item:nth-child(10){animation-delay:0.65s}
+
+.scene-item:hover { color:rgba(255,255,255,0.85); transform:scale(1.04); }
+.scene-item.active { color:#fff; transform:scale(1.1); text-shadow:0 0 20px rgba(255,255,255,0.25); font-weight:400; }
+
+.start-btn-wrap { position:fixed; bottom:36px; right:32px; z-index:15; animation: fadeSlideInUp 0.5s 0.7s both; }
+.start-btn { font-size:15px; padding:12px 36px; letter-spacing:2px; border-radius:30px; background:rgba(255,255,255,0.12); transition:all 0.4s ease; cursor:pointer; }
+.start-btn:hover { background:rgba(255,255,255,0.3); transform:scale(1.05); }
+
+@keyframes fadeSlideIn { from { opacity:0; transform:translate(-50%,-45%); } to { opacity:1; transform:translate(-50%,-55%); } }
+@keyframes fadeSlideInLeft { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes fadeSlideInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+@media (max-width:768px) {
+  .hero { left:30%; transform:translate(-30%,-55%); }
+  .hero h1 { font-size:24px; letter-spacing:4px; }
+  .hero p { font-size:12px; }
+  .scene-list { right:8px; padding:10px 6px; gap:2px; }
+  .scene-item { padding:8px 12px; font-size:12px; }
+  .quote-area { bottom:24px; left:14px; max-width:220px; }
+  .quote-text { font-size:14px; }
+  .start-btn-wrap { bottom:24px; right:8px; }
+  .start-btn { font-size:13px; padding:10px 24px; }
+}
+</style>
+</head>
+<body>
+<div id="sceneBgA"></div>
+<div id="sceneBgB"></div>
+<div class="top-bar">
+  <div class="logo">沉浸式自习室</div>
+  <div class="user-badge glass-card"><span id="displayName"></span><span id="adminLink" style="display:none;cursor:pointer;opacity:0.6;margin-left:4px;" onclick="window.location.href='/admin.html'" title="管理后台">管理</span><span style="cursor:pointer;opacity:0.6;margin-left:8px;" onclick="logout()" title="退出">退出</span></div>
+</div>
+<div class="hero"><h1>选择你的专注空间</h1><p>找一个安静的角落，开始沉浸学习</p></div>
+<div class="quote-area" id="quoteArea"><div class="quote-text" id="quoteText">静水深流，心宁致远</div><div class="quote-scene" id="quoteScene">高山湖泊</div></div>
+<div class="scene-list" id="sceneList"></div>
+<div class="start-btn-wrap"><button class="glass-btn start-btn" onclick="enterRoom()">开始专注</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/js/common.js"></script>
+<script>
+if (!isLoggedIn()) window.location.href = '/login.html';
+var selectedScene = SCENES[0];
+document.getElementById('displayName').textContent = currentUser.nickname || currentUser.username;
+if (currentUser.role === 'admin') document.getElementById('adminLink').style.display = 'inline';
+
+var bgA = document.getElementById('sceneBgA'), bgB = document.getElementById('sceneBgB'), activeBg = 'A';
+bgA.style.backgroundImage = SCENES[0].bg.split(' ')[0].replace('url(','').replace(')','').replace(/'/g,'').replace(/"/g,'');
+bgA.style.background = SCENES[0].bg; bgA.classList.add('bg-active');
+
+var list = document.getElementById('sceneList');
+SCENES.forEach(function(s, i) {
+  var item = document.createElement('div');
+  item.className = 'scene-item' + (i === 0 ? ' active' : '');
+  item.textContent = s.name;
+  item.setAttribute('data-id', s.id);
+  item.addEventListener('click', function() { selectScene(s, item); });
+  list.appendChild(item);
+});
+
+function selectScene(s, el) {
+  selectedScene = s;
+  document.querySelectorAll('.scene-item').forEach(function(x) { x.classList.remove('active'); });
+  el.classList.add('active');
+
+  var fromEl = activeBg === 'A' ? bgA : bgB;
+  var toEl = activeBg === 'A' ? bgB : bgA;
+  toEl.style.background = s.bg;
+  toEl.classList.remove('bg-hidden'); toEl.classList.add('bg-active');
+  fromEl.classList.remove('bg-active'); fromEl.classList.add('bg-hidden');
+  activeBg = activeBg === 'A' ? 'B' : 'A';
+
+  var qa = document.getElementById('quoteArea');
+  // 渐变切换名言
+  qa.style.opacity = 0;
+  setTimeout(function() {
+    document.getElementById('quoteText').textContent = s.quote;
+    document.getElementById('quoteScene').textContent = s.name;
+    qa.style.opacity = 1;
+  }, 500);
+}
+
+function enterRoom() {
+  setCurrentScene(selectedScene.id);
+  if (typeof gsap !== 'undefined') {
+    gsap.to('body', { opacity:0, duration:0.6, onComplete:function() { window.location.href = '/room.html'; }});
+  } else {
+    document.body.style.opacity = 0;
+    setTimeout(function() { window.location.href = '/room.html'; }, 600);
+  }
+}
+</script>
+</body>
+</html>

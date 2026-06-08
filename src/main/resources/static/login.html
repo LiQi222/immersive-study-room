@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沉浸式自习室 · 登录</title>
+<link rel="stylesheet" href="/css/common.css">
+<style>
+:root { --fg: #fafafa; --muted: #a1a1aa; --radius: 9999px; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: var(--font-cn); background: #000; color: var(--fg);
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+
+/* 鼠标跟随光斑 */
+.cursor-glow {
+  position: fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none;
+  background: radial-gradient(circle 300px at 50% 50%, rgba(99,102,241,0.12), transparent 60%),
+              radial-gradient(circle 500px at 30% 70%, rgba(139,92,246,0.06), transparent 60%),
+              radial-gradient(circle 400px at 70% 30%, rgba(59,130,246,0.06), transparent 60%);
+  transition: background 0.8s ease-out;
+}
+
+/* 浮动色块 */
+.floating-blobs { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+.blob {
+  position:absolute; border-radius:50%; filter:blur(80px); opacity:0.4;
+}
+.blob:nth-child(1) { width:400px; height:400px; background:#6366f1; top:5%; left:10%; animation: drift1 15s ease-in-out infinite alternate; }
+.blob:nth-child(2) { width:350px; height:350px; background:#8b5cf6; top:55%; left:55%; animation: drift2 18s ease-in-out infinite alternate; }
+.blob:nth-child(3) { width:300px; height:300px; background:#3b82f6; top:20%; left:60%; animation: drift3 20s ease-in-out infinite alternate; }
+@keyframes drift1 { from{transform:translate(0,0) scale(1)} to{transform:translate(80px,-50px) scale(1.2)} }
+@keyframes drift2 { from{transform:translate(0,0) scale(1)} to{transform:translate(-60px,40px) scale(0.85)} }
+@keyframes drift3 { from{transform:translate(0,0) scale(0.9)} to{transform:translate(-40px,-60px) scale(1.15)} }
+
+/* 卡片 */
+.auth-container { position:relative; z-index:1; width:400px; max-width:92vw; }
+.auth-card {
+  background: rgba(255,255,255,0.04); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 24px; padding: 40px 32px 32px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.auth-header { text-align:center; margin-bottom:28px; }
+.auth-header .logo-icon {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:44px; height:44px; border-radius:12px; background: rgba(99,102,241,0.2);
+  border: 1px solid rgba(99,102,241,0.3); margin-bottom:12px; font-size:20px;
+}
+.auth-header h1 { font-size:20px; font-weight:400; letter-spacing:2px; }
+.auth-header p { font-size:12px; color:var(--muted); margin-top:4px; }
+
+/* Tab */
+.tab-wrap { position:relative; margin-bottom:24px; }
+.tab-bg { display:flex; background:rgba(255,255,255,0.03); border-radius:12px; padding:3px; position:relative; }
+.tab-slider {
+  position:absolute; top:3px; height:calc(100% - 6px); width:50%;
+  background:rgba(255,255,255,0.08); border-radius:10px;
+  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1); pointer-events:none;
+}
+.tab-slider.right { transform:translateX(100%); }
+.tab-btn { flex:1; padding:9px 0; text-align:center; cursor:pointer; font-size:14px; color:var(--muted); transition:color 0.3s; background:transparent; border:none; font-family:var(--font-cn); position:relative; z-index:1; }
+.tab-btn.active { color:var(--fg); }
+
+/* 表单切换 */
+.form-wrapper { position:relative; overflow:hidden; min-height:200px; }
+.form-slide {
+  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.3s ease;
+  opacity:1; transform:translateX(0);
+}
+.form-slide.out-left { opacity:0; transform:translateX(-30px); }
+.form-slide.out-right { opacity:0; transform:translateX(30px); }
+.form-hidden { position:absolute !important; top:0; left:0; width:100%; pointer-events:none; }
+
+/* 输入框 */
+.glass-input-wrap { position:relative; margin-bottom:14px; }
+.glass-input-inner {
+  display:flex; align-items:center; gap:8px; padding:4px; border-radius: var(--radius);
+  background: linear-gradient(-75deg, rgba(255,255,255,0.02), rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.08);
+  transition: all 0.4s ease;
+}
+.glass-input-inner:focus-within {
+  backdrop-filter: blur(1px); border-color: rgba(255,255,255,0.15);
+  box-shadow: 0 0 30px rgba(99,102,241,0.08);
+}
+.glass-input-inner input {
+  flex:1; min-width:0; padding:12px 8px; background:transparent; border:none;
+  color:var(--fg); font-size:15px; outline:none; font-family:var(--font-cn);
+}
+.glass-input-inner input::placeholder { color:rgba(250,250,250,0.3); }
+.glass-input-icon {
+  flex-shrink:0; width:36px; height:36px; display:flex; align-items:center;
+  justify-content:center; color: rgba(250,250,250,0.4); font-size:16px;
+}
+
+/* 按钮 */
+.glass-btn {
+  width:100%; padding:13px 0; border-radius: var(--radius);
+  background: linear-gradient(-75deg, rgba(255,255,255,0.04), rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+  backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.1);
+  color: var(--fg); font-size:15px; cursor:pointer; font-family:var(--font-cn);
+  transition: all 0.4s ease; letter-spacing:1px;
+}
+.glass-btn:hover {
+  background: linear-gradient(-75deg, rgba(255,255,255,0.08), rgba(255,255,255,0.18), rgba(255,255,255,0.08));
+  border-color: rgba(255,255,255,0.2); transform: scale(0.98);
+}
+.glass-btn:active { transform:scale(0.96); }
+.glass-btn:disabled { opacity:0.5; pointer-events:none; }
+.msg-text { text-align:center; font-size:13px; min-height:20px; margin-top:8px; }
+.msg-text.error { color:#f87171; }
+.reg-step { transition: opacity 0.3s ease; }
+.toast {
+  position:fixed; top:24px; left:50%; transform:translateX(-50%); padding:12px 28px;
+  border-radius:24px; background:rgba(0,0,0,0.8); backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,0.1); color:#fff; font-size:14px; z-index:999; pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<!-- 浮动色块 -->
+<div class="floating-blobs">
+  <div class="blob"></div>
+  <div class="blob"></div>
+  <div class="blob"></div>
+</div>
+
+<!-- 鼠标跟随光斑 -->
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- 认证卡片 -->
+<div class="auth-container" id="authContainer">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="logo-icon">◆</div>
+      <h1>沉浸式自习室</h1>
+      <p>静心 · 专注 · 成长</p>
+    </div>
+
+    <div class="tab-wrap">
+      <div class="tab-bg" id="tabBg">
+        <div class="tab-slider" id="tabSlider"></div>
+        <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">登 录</button>
+        <button class="tab-btn" id="tabRegister" onclick="switchTab('register')">注 册</button>
+      </div>
+    </div>
+
+    <div class="form-wrapper">
+      <div class="form-slide" id="loginSlide">
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="glass-input-wrap">
+            <div class="glass-input-inner">
+              <div class="glass-input-icon">&#x263A;</div>
+              <input type="text" id="loginUsername" placeholder="用户名" required>
+            </div>
+          </div>
+          <div class="glass-input-wrap">
+            <div class="glass-input-inner">
+              <div class="glass-input-icon">&#x26BF;</div>
+              <input type="password" id="loginPassword" placeholder="密码" required>
+            </div>
+          </div>
+          <div class="msg-text" id="loginMsg"></div>
+          <div><button class="glass-btn" type="submit">登 录</button></div>
+          <div style="text-align:center;margin-top:12px;">
+            <a href="#" onclick="showChangePwd();return false;" style="color:var(--muted);font-size:12px;text-decoration:none;">修改密码</a>
+          </div>
+        </form>
+
+      </div>
+
+      <div class="form-slide out-right form-hidden" id="registerSlide">
+        <form id="registerForm" onsubmit="handleRegister(event)">
+          <div id="regStep1" class="reg-step">
+            <div class="glass-input-wrap">
+              <div class="glass-input-inner">
+                <div class="glass-input-icon">&#x263A;</div>
+                <input type="text" id="regUsername" placeholder="用户名" required>
+              </div>
+            </div>
+            <div><button class="glass-btn" type="button" onclick="regNext(1)">继 续</button></div>
+          </div>
+          <div id="regStep2" class="reg-step" style="display:none;">
+            <div class="glass-input-wrap">
+              <div class="glass-input-inner">
+                <div class="glass-input-icon">&#x270E;</div>
+                <input type="text" id="regNickname" placeholder="昵称（选填）">
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="glass-btn" type="button" onclick="regPrev(2)" style="flex:1;">上一步</button>
+              <button class="glass-btn" type="button" onclick="regNext(2)" style="flex:2;">继 续</button>
+            </div>
+          </div>
+          <div id="regStep3" class="reg-step" style="display:none;">
+            <div class="glass-input-wrap">
+              <div class="glass-input-inner">
+                <div class="glass-input-icon">&#x26BF;</div>
+                <input type="password" id="regPassword" placeholder="设置密码" required>
+              </div>
+            </div>
+            <div class="glass-input-wrap">
+              <div class="glass-input-inner">
+                <div class="glass-input-icon">&#x26BF;</div>
+                <input type="password" id="regConfirmPassword" placeholder="确认密码" required>
+              </div>
+            </div>
+            <div class="msg-text" id="regMsg"></div>
+            <div style="display:flex; gap:8px;">
+              <button class="glass-btn" type="button" onclick="regPrev(3)" style="flex:1;">上一步</button>
+              <button class="glass-btn" type="submit" style="flex:2;">注 册</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 修改密码弹出层 -->
+<div class="memo-overlay" id="pwdOverlay" style="display:none;"></div>
+<div class="memo-panel" id="pwdPanel" style="display:none;opacity:0;width:380px;">
+  <div class="memo-header"><h3>修改密码</h3><button class="icon-btn" id="pwdClose" style="width:28px;height:28px;font-size:14px;">×</button></div>
+  <form onsubmit="handleChangePwd(event)">
+    <div class="glass-input-wrap"><div class="glass-input-inner"><div class="glass-input-icon">&#x263A;</div><input type="text" id="pwdUsername" placeholder="用户名" required></div></div>
+    <div class="glass-input-wrap"><div class="glass-input-inner"><div class="glass-input-icon">&#x26BF;</div><input type="password" id="pwdOld" placeholder="原密码" required></div></div>
+    <div class="glass-input-wrap"><div class="glass-input-inner"><div class="glass-input-icon">&#x26BF;</div><input type="password" id="pwdNew" placeholder="新密码" required></div></div>
+    <div class="msg-text" id="pwdMsg"></div>
+    <div><button class="glass-btn" type="submit">修改密码</button></div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="/js/common.js"></script>
+<script>
+// 卡片入场
+// 修改密码弹出层关闭
+document.getElementById('pwdClose').addEventListener('click', closePwd);
+document.getElementById('pwdOverlay').addEventListener('click', closePwd);
+
+gsap.from('#authContainer', { opacity:0, y:24, duration:1, ease:'power3.out', delay:0.2 });
+
+// ===== 鼠标跟随光斑 =====
+var glow = document.getElementById('cursorGlow');
+var mx = window.innerWidth/2, my = window.innerHeight/2;
+var targetMx = mx, targetMy = my;
+
+document.addEventListener('mousemove', function(e) {
+  targetMx = e.clientX; targetMy = e.clientY;
+});
+
+function updateGlow() {
+  mx += (targetMx - mx) * 0.08;
+  my += (targetMy - my) * 0.08;
+  glow.style.background =
+    'radial-gradient(circle 300px at ' + mx + 'px ' + my + 'px, rgba(99,102,241,0.15), transparent 60%), ' +
+    'radial-gradient(circle 500px at 30% 70%, rgba(139,92,246,0.06), transparent 60%), ' +
+    'radial-gradient(circle 400px at 70% 30%, rgba(59,130,246,0.06), transparent 60%)';
+  requestAnimationFrame(updateGlow);
+}
+updateGlow();
+
+// ===== Tab 切换 =====
+var currentTab = 'login';
+var loginSlide = document.getElementById('loginSlide');
+var registerSlide = document.getElementById('registerSlide');
+var tabSlider = document.getElementById('tabSlider');
+
+function switchTab(tab) {
+  if (currentTab === tab) return;
+  var isLogin = tab === 'login';
+  currentTab = tab;
+
+  document.getElementById('tabLogin').classList.toggle('active', isLogin);
+  document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+  tabSlider.classList.toggle('right', !isLogin);
+
+  if (isLogin) {
+    loginSlide.classList.remove('form-hidden');
+    loginSlide.classList.remove('out-left');
+    registerSlide.classList.add('out-right');
+    setTimeout(function(){ registerSlide.classList.add('form-hidden'); }, 400);
+  } else {
+    registerSlide.classList.remove('form-hidden');
+    registerSlide.classList.remove('out-right');
+    loginSlide.classList.add('out-left');
+    setTimeout(function(){ loginSlide.classList.add('form-hidden'); }, 400);
+    resetRegSteps();
+  }
+  document.getElementById('loginMsg').textContent = '';
+  document.getElementById('regMsg').textContent = '';
+}
+
+function showChangePwd() {
+  var p = document.getElementById('pwdPanel');
+  var o = document.getElementById('pwdOverlay');
+  o.style.display = 'block';
+  p.style.display = 'block';
+  gsap.fromTo(o, {opacity:0}, {opacity:1, duration:0.3});
+  gsap.fromTo(p, {opacity:0, scale:0.92, y:20}, {opacity:1, scale:1, y:0, duration:0.45, ease:'back.out(1.3)'});
+  document.getElementById('pwdMsg').textContent = '';
+}
+
+function closePwd() {
+  var p = document.getElementById('pwdPanel');
+  var o = document.getElementById('pwdOverlay');
+  gsap.to(p, {opacity:0, scale:0.92, y:20, duration:0.3});
+  gsap.to(o, {opacity:0, duration:0.3, onComplete:function(){ o.style.display='none'; p.style.display='none'; }});
+}
+
+async function handleChangePwd(e) {
+  e.preventDefault();
+  var username = document.getElementById('pwdUsername').value.trim();
+  var oldPwd = document.getElementById('pwdOld').value.trim();
+  var newPwd = document.getElementById('pwdNew').value.trim();
+  if (!username || !oldPwd || !newPwd) { showMsg(document.getElementById('pwdMsg'), '请填写所有字段', 'error'); return; }
+  try {
+    var res = await api('POST', '/users/change-password', { username: username, oldPassword: oldPwd, newPassword: newPwd });
+    if (res.code === 200) { showMsg(document.getElementById('pwdMsg'), '密码修改成功', 'success'); setTimeout(closePwd, 1500); }
+    else { showMsg(document.getElementById('pwdMsg'), res.message||'修改失败', 'error'); }
+  } catch(err) { showMsg(document.getElementById('pwdMsg'), '网络错误', 'error'); }
+}
+
+function resetRegSteps() {
+  document.querySelectorAll('.reg-step').forEach(function(s) { s.style.display = 'none'; });
+  document.getElementById('regStep1').style.display = 'block';
+  document.getElementById('regUsername').value = '';
+  document.getElementById('regNickname').value = '';
+  document.getElementById('regPassword').value = '';
+  document.getElementById('regConfirmPassword').value = '';
+  document.getElementById('regMsg').textContent = '';
+}
+
+function regNext(from) {
+  var el = document.getElementById('regStep' + from);
+  var next = document.getElementById('regStep' + (from + 1));
+  if (!el || !next) return;
+  gsap.to(el, { opacity:0, x:-16, duration:0.25, onComplete:function() {
+    el.style.display = 'none'; next.style.display = 'block';
+    gsap.fromTo(next, { opacity:0, x:16 }, { opacity:1, x:0, duration:0.35, ease:'power2.out' });
+  }});
+}
+
+function regPrev(from) {
+  var el = document.getElementById('regStep' + from);
+  var prev = document.getElementById('regStep' + (from - 1));
+  if (!el || !prev) return;
+  gsap.to(el, { opacity:0, x:16, duration:0.25, onComplete:function() {
+    el.style.display = 'none'; prev.style.display = 'block';
+    gsap.fromTo(prev, { opacity:0, x:-16 }, { opacity:1, x:0, duration:0.35, ease:'power2.out' });
+  }});
+}
+
+function showMsg(el, text, type) {
+  el.textContent = text; el.className = 'msg-text ' + type;
+  setTimeout(function() { el.textContent = ''; el.className = 'msg-text'; }, 4000);
+}
+
+function showToast(text) {
+  var t = document.createElement('div'); t.className = 'toast'; t.textContent = text;
+  document.body.appendChild(t);
+  gsap.fromTo(t, { opacity:0, y:-16 }, { opacity:1, y:0, duration:0.3 });
+  gsap.to(t, { opacity:0, y:-16, delay:2.5, duration:0.3, onComplete:function(){ t.remove(); }});
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  var username = document.getElementById('loginUsername').value.trim();
+  var password = document.getElementById('loginPassword').value.trim();
+  if (!username || !password) { showMsg(document.getElementById('loginMsg'), '请填写用户名和密码', 'error'); return; }
+  var btn = e.target.querySelector('button');
+  btn.textContent = '登录中...'; btn.disabled = true;
+  try {
+    var res = await api('POST', '/users/login', { username: username, password: password });
+    if (res.code === 200) {
+      setUser(res.data); showToast('登录成功');
+      var target = res.data.role === 'admin' ? '/admin.html' : '/index.html';
+      setTimeout(function() { gsap.to('body', { opacity:0, duration:0.5, onComplete:function(){ window.location.href=target; }}); }, 400);
+    } else { showMsg(document.getElementById('loginMsg'), res.message || '登录失败', 'error'); }
+  } catch(err) { showMsg(document.getElementById('loginMsg'), '网络错误', 'error'); }
+  btn.textContent = '登 录'; btn.disabled = false;
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  var username = document.getElementById('regUsername').value.trim();
+  var nickname = document.getElementById('regNickname').value.trim();
+  var password = document.getElementById('regPassword').value.trim();
+  var confirmPwd = document.getElementById('regConfirmPassword').value.trim();
+  if (!username || !password || !confirmPwd) { showMsg(document.getElementById('regMsg'), '请填写必填项', 'error'); return; }
+  if (password !== confirmPwd) { showMsg(document.getElementById('regMsg'), '两次密码不一致', 'error'); return; }
+  var btn = e.target.querySelector('button[type="submit"]');
+  btn.textContent = '注册中...'; btn.disabled = true;
+  try {
+    var res = await api('POST', '/users/register', { username: username, password: password, nickname: nickname || username });
+    if (res.code === 200) {
+      setUser(res.data); showToast('注册成功');
+      setTimeout(function() { gsap.to('body', { opacity:0, duration:0.5, onComplete:function(){ window.location.href='/index.html'; }}); }, 400);
+    } else { showMsg(document.getElementById('regMsg'), res.message || '注册失败', 'error'); }
+  } catch(err) { showMsg(document.getElementById('regMsg'), '网络错误', 'error'); }
+  btn.textContent = '注 册'; btn.disabled = false;
+}
+</script>
+</body>
+</html>

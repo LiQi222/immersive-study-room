@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台</title>
+<link rel="stylesheet" href="/css/common.css">
+<style>
+body { background:#000; font-family:var(--font-cn); color:#fff; min-height:100vh; }
+.top-bar { display:flex; justify-content:space-between; align-items:center; padding:20px 30px; border-bottom:1px solid rgba(255,255,255,0.06); }
+.top-bar h1 { font-size:20px; font-weight:400; letter-spacing:2px; }
+.top-bar button { padding:6px 16px; border-radius:16px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); color:#fff; cursor:pointer; font-size:13px; font-family:var(--font-cn); }
+.top-bar button:hover { background:rgba(255,255,255,0.1); }
+.content { max-width:1000px; margin:0 auto; padding:30px; }
+.section { margin-bottom:40px; }
+.section h2 { font-size:18px; font-weight:400; letter-spacing:1px; margin-bottom:16px; color:var(--text-muted); }
+.card { background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:24px; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; font-size:12px; color:var(--text-muted); font-weight:400; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.06); }
+td { font-size:14px; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.04); }
+.del-btn { padding:3px 10px; border-radius:8px; font-size:11px; background:rgba(255,100,100,0.15); border:1px solid rgba(255,100,100,0.2); color:#f87171; cursor:pointer; font-family:var(--font-cn); }
+.del-btn:hover { background:rgba(255,100,100,0.3); }
+.badge { font-size:11px; padding:2px 8px; border-radius:8px; }
+.badge.admin { background:rgba(99,102,241,0.2); color:#818cf8; }
+.badge.user { background:rgba(74,222,128,0.15); color:#4ade80; }
+.empty { text-align:center; color:var(--text-muted); padding:30px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <h1>管理后台</h1>
+  <button onclick="window.location.href='/index.html'">返回主页</button>
+</div>
+<div class="content">
+  <div class="section">
+    <h2>用户管理</h2>
+    <div class="card">
+      <table><thead><tr><th>ID</th><th>用户名</th><th>昵称</th><th>角色</th><th>注册时间</th><th>操作</th></tr></thead>
+      <tbody id="userTable"></tbody></table>
+    </div>
+  </div>
+  <div class="section">
+    <h2>讨论区内容</h2>
+    <div class="card">
+      <table><thead><tr><th>ID</th><th>用户</th><th>类型</th><th>内容</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody id="discTable"></tbody></table>
+    </div>
+  </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+if (!currentUser) window.location.href='/login.html';
+
+async function loadUsers() {
+  var res = await api('GET','/users/all');
+  if (res.code!==200) return;
+  var html = '';
+  (res.data||[]).forEach(function(u) {
+    html += '<tr><td>'+u.id+'</td><td>'+u.username+'</td><td>'+(u.nickname||'-')+'</td>'+
+      '<td><span class="badge '+(u.role==='admin'?'admin':'user')+'">'+(u.role||'user')+'</span></td>'+
+      '<td>'+(u.createdAt||'-')+'</td>'+
+      '<td>'+(u.role!=='admin'?'<button class="del-btn" onclick="delUser('+u.id+')">删除</button>':'')+'</td></tr>';
+  });
+  document.getElementById('userTable').innerHTML = html || '<tr><td colspan="6" class="empty">无数据</td></tr>';
+}
+
+async function loadDiscs() {
+  var res = await api('GET','/discussions?limit=50');
+  if (res.code!==200) return;
+  var data = (res.data||[]).reverse();
+  var html = '';
+  data.forEach(function(d) {
+    var ct = d.type==='share' ? (d.memoTitle||'')+':'+((d.memoContent||'').substring(0,30)) : d.content;
+    html += '<tr><td>'+d.id+'</td><td>'+d.username+'</td><td>'+(d.type==='share'?'分享':'聊天')+'</td>'+
+      '<td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+eH(ct||'')+'</td>'+
+      '<td>'+(d.createdAt||'-')+'</td>'+
+      '<td><button class="del-btn" onclick="delDisc('+d.id+')">删除</button></td></tr>';
+  });
+  document.getElementById('discTable').innerHTML = html || '<tr><td colspan="6" class="empty">暂无内容</td></tr>';
+}
+
+window.delUser = async function(id) {
+  if (!confirm('确定删除？')) return;
+  var r = await api('DELETE','/users/'+id);
+  if (r.code===200) { showToast('已删除'); loadUsers(); } else showToast(r.message||'失败');
+};
+
+window.delDisc = async function(id) {
+  if (!confirm('确定删除？')) return;
+  var r = await api('DELETE','/discussions/'+id);
+  if (r.code===200) { showToast('已删除'); loadDiscs(); } else showToast(r.message||'失败');
+};
+
+function eH(s) { var d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+loadUsers(); loadDiscs();
+setInterval(loadDiscs, 5000);
+</script>
+</body>
+</html>

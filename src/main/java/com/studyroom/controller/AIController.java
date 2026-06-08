@@ -16,7 +16,7 @@ import java.util.Map;
 public class AIController {
 
     private static final String API_KEY = "sk-c16384f83ace4558aabbb7fc4bdb839e";
-    private static final String API_URL = "https://api.deepseek.com/v1/chat/completions";
+    private static final String API_URL = "https://api.deepseek.com";
     private static final ObjectMapper mapper = new ObjectMapper();
 
     @PostMapping("/suggest")
@@ -45,7 +45,7 @@ public class AIController {
         conn.setReadTimeout(60000);
 
         String reqBody = mapper.writeValueAsString(Map.of(
-            "model", "deepseek-chat",
+            "model", "deepseek-v4-flash",
             "messages", List.of(Map.of("role", "user", "content", prompt)),
             "max_tokens", 1024,
             "temperature", 0.7

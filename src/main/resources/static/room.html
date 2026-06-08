@@ -84,7 +84,10 @@ body { background: #000; overflow: hidden; }
 .memo-form-row label { display:block; font-size:12px; color:var(--text-muted); margin-bottom:4px; font-weight:400; }
 .memo-form-row textarea.glass-input { min-height:250px; resize:vertical; background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.08); }
 .memo-form-actions { display:flex; gap:8px; }
-.memo-checkbox { width:18px; height:18px; margin-right:10px; cursor:pointer; accent-color:rgba(255,255,255,0.5); flex-shrink:0; }
+.memo-checkbox { -webkit-appearance:none; appearance:none; width:20px; height:20px; margin-right:10px; border:2px solid rgba(255,255,255,0.4); border-radius:4px; background:transparent; cursor:pointer; flex-shrink:0; position:relative; transition:all 0.2s; }
+.memo-checkbox:hover { border-color:rgba(255,255,255,0.7); }
+.memo-checkbox:checked { background:rgba(255,255,255,0.2); border-color:rgba(255,255,255,0.6); }
+.memo-checkbox:checked::after { content:'✓'; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#fff; font-size:14px; line-height:1; }
 .memo-done strong { text-decoration:line-through; color:rgba(255,255,255,0.35); }
 .memo-done .memo-item-preview { color:rgba(255,255,255,0.25); }
 

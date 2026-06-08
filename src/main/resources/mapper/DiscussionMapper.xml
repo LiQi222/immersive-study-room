@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.studyroom.mapper.DiscussionMapper">
+    <resultMap id="discussionMap" type="com.studyroom.entity.Discussion">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="type" column="type"/>
+        <result property="content" column="content"/>
+        <result property="memoTitle" column="memo_title"/>
+        <result property="memoContent" column="memo_content"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+    <select id="findRecent" resultMap="discussionMap">
+        SELECT * FROM discussions ORDER BY created_at DESC LIMIT #{limit}
+    </select>
+    <insert id="insert" parameterType="com.studyroom.entity.Discussion" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO discussions (user_id, username, type, content, memo_title, memo_content) VALUES (#{userId}, #{username}, #{type}, #{content}, #{memoTitle}, #{memoContent})
+    </insert>
+    <delete id="deleteById">DELETE FROM discussions WHERE id = #{id}</delete>
+</mapper>

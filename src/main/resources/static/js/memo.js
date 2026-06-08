@@ -155,6 +155,20 @@ function initMemo() {
     });
   }
 
+  // 事件委托：处理分享按钮
+  memoListEl.addEventListener('click', function(e) {
+    var btn = e.target;
+    while (btn && btn !== memoListEl) {
+      if (btn.classList && btn.classList.contains('memo-share-btn')) break;
+      btn = btn.parentNode;
+    }
+    if (!btn || !btn.classList.contains('memo-share-btn')) return;
+    e.stopPropagation();
+    var title = decodeURIComponent(btn.getAttribute('data-title') || '');
+    var content = decodeURIComponent(btn.getAttribute('data-content') || '');
+    if (window.shareMemo) window.shareMemo(title, content);
+  });
+
   async function loadMemos() {
     if (!currentUser) return;
     try {
@@ -186,7 +200,7 @@ function initMemo() {
             ' onclick="event.stopPropagation();toggleMemoDone(' + m.id + ',this.checked)" title="标记完成">' +
           '<strong>' + escapeHtml(m.title) + '</strong>' +
           '<div style="display:flex;gap:4px;">' +
-            '<button class="icon-btn" style="width:24px;height:24px;font-size:11px;" onclick="event.stopPropagation();shareMemo(\'' + escapeJs(m.title) + '\',\'' + escapeJs(m.content || '') + '\')" title="分享">↗</button>' +
+            '<button class="icon-btn memo-share-btn" style="width:24px;height:24px;font-size:11px;" data-title="' + encodeURIComponent(m.title) + '" data-content="' + encodeURIComponent(m.content || '') + '" title="分享">↗</button>' +
             '<button class="icon-btn" style="width:24px;height:24px;font-size:11px;" onclick="event.stopPropagation();deleteMemo(' + m.id + ')">×</button>' +
           '</div>' +
         '</div>' +

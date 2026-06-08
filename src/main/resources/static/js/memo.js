@@ -20,6 +20,7 @@ function initMemo() {
   var saveBtn = document.getElementById('memoSave');
   var clearBtn = document.getElementById('memoClear');
   var searchInput = document.getElementById('memoSearch');
+  var aiBtn = document.getElementById('memoAiBtn');
 
   var activeMemoTab = 'add';
 
@@ -90,6 +91,31 @@ function initMemo() {
     searchInput.addEventListener('input', function() {
       searchQuery = this.value.trim().toLowerCase();
       renderMemoList();
+    });
+  }
+
+  if (aiBtn) {
+    aiBtn.addEventListener('click', async function() {
+      if (!currentUser) { showToast('请先登录'); return; }
+      var origText = aiBtn.textContent;
+      aiBtn.textContent = '⏳ 生成中...';
+      aiBtn.disabled = true;
+      try {
+        var res = await api('POST', '/ai/suggest', {
+          prompt: '你是一个学习规划助手。请为一名在沉浸式自习室学习的用户生成一份今日个性化学习任务清单。要求：1）包含3-5个具体任务 2）每个任务有明确的时间规划 3）任务类型多样化（阅读、练习、复习、总结等）4）语气积极鼓励。直接输出任务内容，不要开场白。'
+        });
+        if (res.code === 200) {
+          contentInput.value = res.data || '';
+          gsap.fromTo(contentInput, { opacity: 0.3 }, { opacity: 1, duration: 0.6 });
+          showToast('AI 建议已生成');
+        } else {
+          showToast(res.message || '生成失败');
+        }
+      } catch (err) {
+        showToast('AI 服务异常，请重试');
+      }
+      aiBtn.textContent = origText;
+      aiBtn.disabled = false;
     });
   }
 

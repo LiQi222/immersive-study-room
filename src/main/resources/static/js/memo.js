@@ -118,8 +118,10 @@ function initMemo() {
       return;
     }
     memoListEl.innerHTML = filtered.map(function(m) {
-      return '<div class="memo-item" onclick="editMemo(' + m.id + ')">' +
+      return '<div class="memo-item' + (m.completed ? ' memo-done' : '') + '" onclick="editMemo(' + m.id + ')">' +
         '<div class="memo-item-title">' +
+          '<input type="checkbox" class="memo-checkbox" ' + (m.completed ? 'checked' : '') +
+            ' onclick="event.stopPropagation();toggleMemoDone(' + m.id + ',this.checked)" title="标记完成">' +
           '<strong>' + escapeHtml(m.title) + '</strong>' +
           '<div style="display:flex;gap:4px;">' +
             '<button class="icon-btn" style="width:24px;height:24px;font-size:11px;" onclick="event.stopPropagation();shareMemo(\'' + escapeJs(m.title) + '\',\'' + escapeJs(m.content || '') + '\')" title="分享">↗</button>' +
@@ -142,6 +144,15 @@ function initMemo() {
       switchMemoTab('add');
       gsap.fromTo('#memoAddView', { opacity: 0, x: -15 }, { opacity: 1, x: 0, duration: 0.3 });
     }
+  };
+
+  window.toggleMemoDone = async function(id, checked) {
+    var res = await api('PUT', '/memos/' + id + '/toggle');
+    if (res.code === 200) {
+      var m = memoList.find(function(mm) { return mm.id === id; });
+      if (m) m.completed = checked;
+      renderMemoList();
+    } else { showToast(res.message); }
   };
 
   window.deleteMemo = async function(id) {

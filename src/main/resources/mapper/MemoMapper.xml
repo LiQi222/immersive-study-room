@@ -7,6 +7,7 @@
         <result property="userId" column="user_id"/>
         <result property="title" column="title"/>
         <result property="content" column="content"/>
+        <result property="completed" column="completed"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
@@ -20,7 +21,7 @@
     </select>
 
     <insert id="insert" parameterType="com.studyroom.entity.Memo" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO memos (user_id, title, content) VALUES (#{userId}, #{title}, #{content})
+        INSERT INTO memos (user_id, title, content, completed) VALUES (#{userId}, #{title}, #{content}, #{completed})
     </insert>
 
     <update id="update" parameterType="com.studyroom.entity.Memo">
@@ -30,5 +31,13 @@
     <delete id="delete">
         DELETE FROM memos WHERE id = #{id}
     </delete>
+
+    <update id="updateCompleted">
+        UPDATE memos SET completed = #{completed} WHERE id = #{id}
+    </update>
+
+    <select id="findAll" resultMap="memoMap">
+        SELECT * FROM memos ORDER BY created_at DESC
+    </select>
 
 </mapper>

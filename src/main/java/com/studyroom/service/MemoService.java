@@ -8,4 +8,6 @@ public interface MemoService {
     Memo create(Memo memo);
     Memo update(Memo memo);
     void delete(Long id);
+    void toggleCompleted(Long id);
+    List<Memo> findAll();
 }

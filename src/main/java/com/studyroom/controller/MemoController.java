@@ -39,4 +39,15 @@ public class MemoController {
         memoService.delete(id);
         return ApiResponse.success("删除成功", null);
     }
+
+    @PutMapping("/{id}/toggle")
+    public ApiResponse<Void> toggle(@PathVariable Long id) {
+        memoService.toggleCompleted(id);
+        return ApiResponse.success("切换成功", null);
+    }
+
+    @GetMapping("/all")
+    public ApiResponse<List<Memo>> all() {
+        return ApiResponse.success(memoService.findAll());
+    }
 }

@@ -13,4 +13,6 @@ public interface MemoMapper {
     int insert(Memo memo);
     int update(Memo memo);
     int delete(@Param("id") Long id);
+    int updateCompleted(@Param("id") Long id, @Param("completed") Boolean completed);
+    List<Memo> findAll();
 }

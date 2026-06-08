@@ -45,7 +45,7 @@ public class AIController {
         conn.setReadTimeout(60000);
 
         String reqBody = mapper.writeValueAsString(Map.of(
-            "model", "deepseek-v4-flash",
+            "model", "deepseek-chat",
             "messages", List.of(Map.of("role", "user", "content", prompt)),
             "max_tokens", 1024,
             "temperature", 0.7

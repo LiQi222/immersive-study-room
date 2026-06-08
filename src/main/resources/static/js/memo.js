@@ -50,7 +50,7 @@ function initMemo() {
 
   function closePanel() {
     gsap.to(overlay, { opacity: 0, duration: 0.3, onComplete: function() { overlay.style.display = 'none'; }});
-    gsap.to(panel, { opacity: 0, scale: 0.92, y: 20, duration: 0.3 });
+    gsap.to(panel, { opacity: 0, scale: 0.92, y: 20, duration: 0.3, onComplete: function() { panel.style.display = 'none'; }});
   }
 
   openBtn.addEventListener('click', openPanel);

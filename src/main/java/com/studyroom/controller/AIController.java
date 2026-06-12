@@ -16,7 +16,7 @@ import java.util.Map;
 public class AIController {
 
     private static final String API_KEY = "sk-c16384f83ace4558aabbb7fc4bdb839e";
-    private static final String API_URL = "https://api.deepseek.com";
+    private static final String API_URL = "https://api.deepseek.com/chat/completions";
     private static final ObjectMapper mapper = new ObjectMapper();
 
     @PostMapping("/suggest")
